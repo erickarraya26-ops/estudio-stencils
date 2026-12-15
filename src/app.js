@@ -15,7 +15,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const mk=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
-const S0={name:'Rosa de ejemplo',rot90:0,rot:0,flip:false,crop:null,widthMm:100,bright:0,contrast:0,orig:0,mode:'lineas',detail:0.35,sens:55,thick:0.05,smooth:0.08,clean:0.4,holes:0,shade:'no',shadeLvl:35,shadeCell:0.9,invert:false,view:'negro',grid:true,gridMm:10,strokes:[]};
+const S0={name:'Rosa de ejemplo',rot90:0,rot:0,flip:false,crop:null,widthMm:100,bright:0,contrast:0,orig:0,mode:'stencil',det:50,detail:0.35,sens:55,thick:0,smooth:0.05,clean:0.15,holes:0,shade:'no',shadeLvl:35,shadeCell:0.9,invert:false,view:'violeta',grid:false,gridMm:10,strokes:[]};
 let S=clone(S0);
 let P={id:null,asset:null,created:null,up:false};
 let src=null, srcBlob=null, RES=null, GC={k:'',c:null};
@@ -28,9 +28,10 @@ const SL=[
  ['bright','img2','Brillo',-50,50,1,v=>(v>0?'+':'')+v],
  ['contrast','img2','Contraste',-50,100,1,v=>(v>0?'+':'')+v],
  ['orig','img3','Ver la foto original encima',0,100,5,v=>v+' %','Súbelo para comparar que las líneas caigan exactas sobre la foto.'],
- ['detail','lin1','Detalle',0.1,1.5,0.05,v=>fmt(v,2)+' mm','Más bajo = más detalle y líneas más finas. Más alto = solo las formas grandes.'],
- ['sens','lin1','Cantidad de líneas',0,100,1,v=>v,'Sube para sacar más líneas, baja para dejar solo las importantes.'],
- ['thick','lin1','Grosor de línea',-0.4,0.8,0.01,v=>(v>0?'+':'')+fmt(v,2)+' mm'],
+ ['det','st1','Detalle',0,100,1,v=>v<25?'Poco':v<45?'Menos':v<=55?'Normal':v<75?'Más':'Mucho','Más a la derecha = salen más líneas finas (plumas, texturas). Más a la izquierda = solo lo principal.'],
+ ['thick','st1','Grosor de línea',-0.15,0.4,0.01,v=>Math.abs(v)<0.005?'Normal':(v>0?'+':'')+fmt(v,2)+' mm'],
+ ['detail','lin1','Tamaño del trazo (Líneas, Contorno)',0.1,1.5,0.05,v=>fmt(v,2)+' mm','Solo para los tipos Líneas, Contorno y Blanco y negro.'],
+ ['sens','lin1','Cantidad de líneas (Líneas, Contorno, B/N)',0,100,1,v=>v],
  ['smooth','lin2','Suavizar bordes',0,0.5,0.01,v=>fmt(v,2)+' mm'],
  ['clean','lin2','Quitar puntitos menores a',0,5,0.1,v=>fmt(v,1)+' mm²'],
  ['holes','lin2','Rellenar huecos menores a',0,5,0.1,v=>fmt(v,1)+' mm²'],
@@ -46,7 +47,7 @@ for(const [k,g,lab,mn,mx,st,f,h] of SL){
  r.addEventListener('input',()=>{S[k]=+r.value;$('#v-'+k).textContent=f(S[k]);if(k==='orig')showOrig();else if(k==='rot')schedule(true);else schedule()});
  r.addEventListener('change',()=>commit());
 }
-$('[data-g=img1]').style.display='grid';
+
 { // pincel
  const d=document.createElement('div');d.className='sl';
  d.innerHTML=`<label class="lab" for="r-brush"><span>Grosor del trazo</span><b id="v-brush"></b></label><input type="range" id="r-brush" min="0.1" max="6" step="0.05">`;
@@ -72,6 +73,7 @@ const segs=[
 const segTool=seg('#segTool2',()=>tool,v=>setTool(v));
 
 const PRE=[
+ ['Stencil (recomendado)',{mode:'stencil',det:50,thick:0,smooth:0.05,clean:0.15,holes:0,shade:'no',invert:false}],
  ['Línea fina',{mode:'lineas',detail:0.2,sens:62,thick:0,smooth:0.05,clean:0.2,holes:0,shade:'no'}],
  ['Tradicional',{mode:'lineas',detail:0.45,sens:48,thick:0.15,smooth:0.12,clean:0.8,holes:0.4,shade:'no'}],
  ['Realismo',{mode:'lineas',detail:0.25,sens:72,thick:0,smooth:0.04,clean:0.15,holes:0,shade:'puntos',shadeLvl:38,shadeCell:0.7}],
@@ -80,7 +82,7 @@ const PRE=[
  ['Blackwork',{mode:'bn',detail:0.15,sens:45,thick:0,smooth:0.1,clean:0.6,holes:0.6,shade:'no'}],
 ];
 let myPre=[];try{myPre=JSON.parse(localStorage.getItem('st_pre')||'[]')}catch(e){}
-const PKEYS=['mode','detail','sens','thick','smooth','clean','holes','shade','shadeLvl','shadeCell','bright','contrast','invert'];
+const PKEYS=['mode','det','detail','sens','thick','smooth','clean','holes','shade','shadeLvl','shadeCell','bright','contrast','invert'];
 function renderPresets(){
  const all=[...PRE.map(p=>[p[0],p[1],0]),...myPre.map(p=>[p[0],p[1],1])];
  $('#presets').innerHTML=all.map((p,i)=>`<button data-i="${i}">${esc(p[0])}</button>`).join('')+'<button data-add>+ Guardar mi estilo</button>';
@@ -181,7 +183,13 @@ function process(pxmm){
  const b=S.bright/100,k=S.contrast>=0?1+S.contrast/40:1+S.contrast/100;
  for(let i=0,j=0;i<n;i++,j+=4)gr[i]=((0.299*d[j]+0.587*d[j+1]+0.114*d[j+2])/255-0.5)*k+0.5+b;
  const m=new Uint8Array(n),s=Math.max(0.6,S.detail*pxmm),sv=S.sens/100;
- if(S.mode==='lineas'){
+ if(S.mode==='stencil'){
+  // Toma como línea lo que es más oscuro que su alrededor (como calcar a mano):
+  // funciona con fotos con luz despareja y conserva los trazos finos del dibujo.
+  const dt=clamp(S.det,0,100)/100,g0=blur(gr,W,Hh,0.05*pxmm),loc=blur(g0,W,Hh,Math.max(1.5,0.4*pxmm));
+  const t=0.34-dt*0.28,a=0.015+(1-dt)*0.05;
+  for(let i=0;i<n;i++){const v=g0[i],l=loc[i];if((l-v>a&&v<l*(1-t))||v<0.07)m[i]=1}
+ }else if(S.mode==='lineas'){
   const g1=blur(gr,W,Hh,s),g2=blur(gr,W,Hh,s*1.6),t=0.003+(1-sv)*0.055;
   for(let i=0;i<n;i++)if(g1[i]-g2[i]<-t)m[i]=1;
  }else if(S.mode==='contorno'){
@@ -209,15 +217,16 @@ function process(pxmm){
  return {m,W,H:Hh,pxmm};
 }
 function hex(c){return [1,3,5].map(i=>parseInt(c.slice(i,i+2),16))}
-function paint(res,ctx,color,transp){
- const {m,W,H}=res,id=ctx.createImageData(W,H),d=id.data,[r,g,b]=hex(color);
- for(let i=0,j=0;i<m.length;i++,j+=4){if(m[i]){d[j]=r;d[j+1]=g;d[j+2]=b;d[j+3]=255}else if(!transp){d[j]=d[j+1]=d[j+2]=d[j+3]=255}}
+function paint(res,ctx,color,transp,paper){
+ paper=paper||'#ffffff';
+ const {m,W,H}=res,id=ctx.createImageData(W,H),d=id.data,[r,g,b]=hex(color),[pr,pg,pb]=hex(paper);
+ for(let i=0,j=0;i<m.length;i++,j+=4){if(m[i]){d[j]=r;d[j+1]=g;d[j+2]=b;d[j+3]=255}else if(!transp){d[j]=pr;d[j+1]=pg;d[j+2]=pb;d[j+3]=255}}
  ctx.putImageData(id,0,0);
- for(const st of S.strokes)drawStroke(ctx,st,W,H,res.pxmm,color,transp);
+ for(const st of S.strokes)drawStroke(ctx,st,W,H,res.pxmm,color,transp,paper);
 }
-function drawStroke(ctx,st,W,H,pxmm,color,transp){
+function drawStroke(ctx,st,W,H,pxmm,color,transp,paper){
  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=Math.max(0.5,st.w*pxmm);
- if(st.t==='e'){if(transp)ctx.globalCompositeOperation='destination-out';ctx.strokeStyle='#fff'}else ctx.strokeStyle=color;
+ if(st.t==='e'){if(transp)ctx.globalCompositeOperation='destination-out';ctx.strokeStyle=paper||'#ffffff'}else ctx.strokeStyle=color;
  const p=st.pts;ctx.beginPath();ctx.moveTo(p[0]*W,p[1]*H);
  if(p.length===2)ctx.lineTo(p[0]*W+0.01,p[1]*H);
  for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i]*W,p[i+1]*H);
@@ -229,6 +238,7 @@ const stage=$('#stage'),view=$('#view'),cv=$('#cv'),ov=$('#ov'),oc=$('#orig');
 const cx=cv.getContext('2d'),ox=ov.getContext('2d');
 let V={s:1,x:0,y:0},needFit=true;
 const viewColor=()=>S.view==='violeta'?VIOLET:'#111111';
+const viewPaper=()=>S.view==='violeta'?'#f1eefa':'#ffffff';
 let tm=0,geoDirty=false;
 function schedule(geo){if(geo)geoDirty=true;clearTimeout(tm);$('#busy').classList.add('on');tm=setTimeout(run,70)}
 function run(){
@@ -241,13 +251,26 @@ function run(){
  if(needFit){fit();needFit=false}
  syncSize();$('#busy').classList.remove('on');geoDirty=false;
 }
-function composite(){if(!RES)return;paint(RES,cx,viewColor(),false);drawOv()}
+function composite(){if(!RES)return;paint(RES,cx,viewColor(),false,viewPaper());loV++;updLo();drawOv()}
+// Vista reducida suave: al ver la hoja entera en pantalla, las líneas finas no desaparecen.
+const lo=document.createElement('canvas');lo.id='lo';lo.style.cssText='position:absolute;left:0;top:0;pointer-events:none;display:none';view.insertBefore(lo,cv.nextSibling);
+let loV=0,loK='';
+function updLo(){
+ if(!RES||V.s>=0.7){lo.style.display='none';return}
+ let w=RES.W,h=RES.H,c=cv;const goal=RES.W*V.s*1.5;
+ const steps=[];while(w*0.5>=goal&&w>64){w=Math.round(w/2);h=Math.round(h/2);steps.push([w,h])}
+ if(!steps.length){lo.style.display='none';return}
+ const k=loV+'|'+w;if(k!==loK){loK=k;
+  for(const [a,b] of steps){const d=mk(a,b),x=d.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(c,0,0,a,b);c=d}
+  lo.width=c.width;lo.height=c.height;lo.getContext('2d').drawImage(c,0,0)}
+ lo.style.width=RES.W+'px';lo.style.height=RES.H+'px';lo.style.display='block';
+}
 function showOrig(force){
  oc.style.opacity=S.orig/100;
  if(S.orig>0&&RES&&(force||!oc.dataset.ok)){const x=oc.getContext('2d');x.clearRect(0,0,oc.width,oc.height);x.drawImage(geom(),0,0,oc.width,oc.height);oc.dataset.ok='1'}
  if(force&&S.orig===0)delete oc.dataset.ok;
 }
-function apply(){view.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;cv.style.imageRendering=V.s>2.2?'pixelated':'auto';drawOv()}
+function apply(){view.style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`;cv.style.imageRendering=V.s>2.2?'pixelated':'auto';updLo();drawOv()}
 function fit(){if(!RES)return;const r=stage.getBoundingClientRect();if(r.width<10)return;const pad=r.width<500?16:48;
  V.s=Math.min((r.width-pad*2)/RES.W,(r.height-pad*2-110)/RES.H);V.x=(r.width-RES.W*V.s)/2;V.y=Math.max(56,(r.height-90-RES.H*V.s)/2+20);apply()}
 function zoomAt(px,py,f){const s=clamp(V.s*f,0.03,60);const k=s/V.s;V.x=px-(px-V.x)*k;V.y=py-(py-V.y)*k;V.s=s;apply()}
@@ -316,7 +339,7 @@ const onMove=e=>{
  if(!act)return;
  if(act.kind==='pan'){const q=sp(e);V.x=act.x+q.x-act.p.x;V.y=act.y+q.y-act.p.y;apply();return}
  const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
- if(act.kind==='draw'){const st=act.st;cx.save();cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=Math.max(0.5,st.w*RES.pxmm);cx.strokeStyle=st.t==='e'?'#fff':viewColor();cx.beginPath();cx.moveTo(act.lp.x,act.lp.y);
+ if(act.kind==='draw'){const st=act.st;lo.style.display='none';cx.save();cx.lineCap='round';cx.lineJoin='round';cx.lineWidth=Math.max(0.5,st.w*RES.pxmm);cx.strokeStyle=st.t==='e'?viewPaper():viewColor();cx.beginPath();cx.moveTo(act.lp.x,act.lp.y);
   for(const ev of (evs.length?evs:[e])){const p=toImg(ev);if(Math.hypot(p.x-act.lp.x,p.y-act.lp.y)<0.6)continue;cx.lineTo(p.x,p.y);st.pts.push(r5(p.x/cv.width),r5(p.y/cv.height));act.lp=p}
   cx.stroke();cx.restore();return}
  let p=toImg(e);
@@ -397,7 +420,7 @@ async function openFile(f){
  const url=URL.createObjectURL(f);
  try{const img=await loadImg(url);src=toSrc(img);GC.k='';
   srcBlob=await new Promise(r=>src.toBlob(r,/png/i.test(f.type)?'image/png':'image/jpeg',0.95));
-  const keep={mode:S.mode,detail:S.detail,sens:S.sens,thick:S.thick,smooth:S.smooth,clean:S.clean,holes:S.holes,shade:S.shade,shadeLvl:S.shadeLvl,shadeCell:S.shadeCell,view:S.view,grid:S.grid,gridMm:S.gridMm};
+  const keep={mode:S.mode,det:S.det,detail:S.detail,sens:S.sens,thick:S.thick,smooth:S.smooth,clean:S.clean,holes:S.holes,shade:S.shade,shadeLvl:S.shadeLvl,shadeCell:S.shadeCell,view:S.view,grid:S.grid,gridMm:S.gridMm};
   S={...clone(S0),...keep,name:f.name.replace(/\.[^.]+$/,'').slice(0,60)||'Nuevo stencil'};
   P={id:null,asset:null,created:null,up:true};$('#note').style.display='none';
   syncUI();resetHist();needFit=true;run();save();
@@ -460,7 +483,8 @@ async function save(){
 $('#bSave').onclick=save;
 async function openRec(rec){
  try{setStatus('Abriendo…');const img=await store.image(rec);src=toSrc(img);GC.k='';srcBlob=null;
-  S={...clone(S0),...JSON.parse(rec.state)};P={id:rec.id,created:rec.created,up:false};
+  const st0=JSON.parse(rec.state);if(st0.det==null)Object.assign(st0,{mode:'stencil',det:50,thick:0,smooth:0.05,clean:0.15,holes:0,shade:'no',invert:false});
+  S={...clone(S0),...st0};P={id:rec.id,created:rec.created,up:false};
   $('#note').style.display='none';syncUI();resetHist();needFit=true;run();
   setStatus(mode==='local'?'Guardado en este equipo':'Guardado');try{localStorage.setItem('st_last',rec.id)}catch(e){}
  }catch(e){setStatus('No se pudo abrir');toast('No se pudo abrir ese diseño')}

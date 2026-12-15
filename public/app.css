@@ -18,6 +18,7 @@ header{display:flex;align-items:center;gap:8px;padding:8px max(12px,env(safe-are
 .btn:hover{background:var(--bg)}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .btn.pri:hover{filter:brightness(1.08)}
+.btn.big{min-height:54px;font-size:17px;width:100%}
 .btn.warn{color:var(--bad)}
 .btn[disabled]{opacity:.45;cursor:default}
 main{display:grid;grid-template-columns:340px minmax(0,1fr);min-height:0}
