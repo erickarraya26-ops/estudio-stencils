@@ -1,0 +1,58 @@
+# Producción: la app + Caddy (HTTPS automático).
+# 1) Copia .env.example a .env y complétalo   2) docker compose up -d --build
+services:
+  app:
+    build: .
+    image: estudio-stencils:latest
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 200
+    environment:
+      PUBLIC_URL: https://${DOMAIN:?Falta DOMAIN en el archivo .env}
+      TRUST_PROXY: "true"
+      COOKIE_SECURE: "true"
+      SESSION_DAYS: ${SESSION_DAYS:-30}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - stencil-data:/data
+    expose:
+      - "8080"
+    networks: [interna]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [interna]
+
+volumes:
+  stencil-data:
+  caddy-data:
+  caddy-config:
+
+networks:
+  interna:

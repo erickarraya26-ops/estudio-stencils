@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Estudio de stencils</title>
+<meta name="description" content="Editor para tatuadores que convierte una foto o dibujo en un stencil de líneas listo para imprimir a tamaño real en centímetros. Se ajustan líneas, grosor, sombras y limpieza, se corrige a mano con lápiz y borrador, se mide con regla y cuadrícula y se exporta en PDF o PNG con cuadro de calibración. Hoja blanca sobre mesa gris con barra de herramientas, parecido a un programa de stencil para tatuajes.">
+<meta name="theme-color" content="#5b3fd1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Stencil">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+ <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="2" width="24" height="26" rx="4" fill="#5b3fd1"/><path d="M15 7c-3 3-6 5-6 9a6 6 0 0 0 12 0c0-4-3-6-6-9z" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M15 12v10" stroke="#fff" stroke-width="1.4"/></svg><span>Stencil</span></div>
+ <input id="name" aria-label="Nombre del diseño" value="Rosa de ejemplo" maxlength="80">
+ <span id="status">Ejemplo sin guardar</span>
+ <div class="sp"></div>
+ <button class="btn" id="bProj" title="Mis diseños"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span class="tx">Mis diseños</span></button>
+ <button class="btn" id="bSave"><span>Guardar</span></button>
+ <button class="btn pri" id="bExp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7"/></svg><span class="tx">Imprimir</span></button>
+</header>
+<main>
+ <aside>
+  <div class="tabs" role="tablist">
+   <button role="tab" data-t="img" aria-selected="true">Imagen</button>
+   <button role="tab" data-t="lin" aria-selected="false">Líneas</button>
+   <button role="tab" data-t="siz" aria-selected="false">Tamaño</button>
+   <button role="tab" data-t="pen" aria-selected="false">A mano</button>
+  </div>
+  <section class="tab" id="t-img">
+   <div class="drop" id="drop">
+    <button class="btn pri" id="bOpen">Abrir foto o dibujo</button>
+    <span class="hint">En el celular o iPad puedes tomar la foto en el momento. También puedes arrastrar la imagen aquí.</span>
+    <input type="file" id="file" accept="image/*" hidden>
+   </div>
+   <h3>Girar y espejo</h3>
+   <div class="row">
+    <button class="btn" id="bRotL">Girar ⟲</button>
+    <button class="btn" id="bRotR">Girar ⟳</button>
+    <button class="btn" id="bFlip">Espejo</button>
+   </div>
+   <div data-g="img1"></div>
+   <h3>Recorte</h3>
+   <div class="row">
+    <button class="btn" id="bCrop">Recortar</button>
+    <button class="btn" id="bUncrop">Quitar recorte</button>
+   </div>
+   <h3>Luz de la foto</h3>
+   <div data-g="img2"></div>
+   <button class="btn" id="bAuto">Ajuste automático de luz</button>
+   <h3>Comprobar</h3>
+   <div data-g="img3"></div>
+  </section>
+  <section class="tab" id="t-lin" hidden>
+   <h3>Estilos rápidos</h3>
+   <div class="chips" id="presets"></div>
+   <h3>Tipo de stencil</h3>
+   <div class="seg" id="segMode">
+    <button data-v="lineas">Líneas</button><button data-v="contorno">Contorno</button><button data-v="bn">Blanco y negro</button>
+   </div>
+   <div data-g="lin1"></div>
+   <h3>Limpieza</h3>
+   <div data-g="lin2"></div>
+   <h3>Sombras</h3>
+   <div class="seg" id="segShade">
+    <button data-v="no">Sin sombra</button><button data-v="puntos">Puntos</button><button data-v="rayado">Rayado</button><button data-v="solido">Sólido</button>
+   </div>
+   <div data-g="lin3"></div>
+   <label class="chk"><input type="checkbox" id="cInv"> Invertir (blanco sobre negro)</label>
+   <h3>Color en pantalla</h3>
+   <div class="seg" id="segView">
+    <button data-v="negro">Negro</button><button data-v="violeta">Violeta stencil</button>
+   </div>
+  </section>
+  <section class="tab" id="t-siz" hidden>
+   <div class="num">
+    <label for="wcm">Ancho (cm)<input id="wcm" inputmode="decimal" autocomplete="off"></label>
+    <label for="hcm">Alto (cm)<input id="hcm" inputmode="decimal" autocomplete="off"></label>
+   </div>
+   <span class="hint">El alto se calcula solo para que el diseño nunca se deforme.</span>
+   <h3>Medidas rápidas de ancho</h3>
+   <div class="chips" id="quick"></div>
+   <div class="info" id="outInfo"></div>
+   <h3>Cuadrícula sobre el diseño</h3>
+   <label class="chk"><input type="checkbox" id="cGrid"> Mostrar cuadrícula y regla</label>
+   <div class="seg" id="segGrid">
+    <button data-v="5">5 mm</button><button data-v="10">1 cm</button><button data-v="20">2 cm</button>
+   </div>
+   <span class="hint">Usa la herramienta Medir para comprobar cualquier distancia del diseño en centímetros.</span>
+  </section>
+  <section class="tab" id="t-pen" hidden>
+   <div class="seg" id="segTool2">
+    <button data-v="lapiz">Lápiz</button><button data-v="borrador">Borrador</button><button data-v="recta">Recta</button>
+   </div>
+   <div data-g="pen1"></div>
+   <label class="chk"><input type="checkbox" id="cPen"> Solo el Apple Pencil o lápiz dibuja (el dedo mueve la hoja)</label>
+   <div class="info"><b id="nStrokes">0</b> correcciones a mano. Se guardan por separado, así que puedes cambiar los ajustes de líneas sin perderlas.</div>
+   <button class="btn warn" id="bClear">Borrar todas las correcciones</button>
+   <span class="hint">Atajos en la compu: B lápiz, E borrador, L recta, M medir, H mover, Ctrl+Z deshacer, 0 ajustar vista. Con dos dedos acercas y mueves.</span>
+  </section>
+ </aside>
+ <section id="stage" aria-label="Hoja del stencil">
+  <div id="view"><canvas id="cv"></canvas><canvas id="orig"></canvas><canvas id="ov"></canvas></div>
+  <div class="chip"><span id="dim">10,0 × 12,5 cm</span><span class="note" id="note">Imagen de ejemplo</span></div>
+  <div id="busy">Procesando…</div>
+  <div id="cropbar"><button class="btn pri" id="bCropOk">Aplicar recorte</button><button class="btn" id="bCropNo">Cancelar</button></div>
+  <div class="tools" id="tools"></div>
+ </section>
+</main>
+
+<div class="modal" id="dProj" role="dialog" aria-modal="true" aria-label="Mis diseños" hidden><div class="box">
+ <div class="dh"><h2>Mis diseños</h2><button class="btn pri" id="bNew">Nuevo desde foto</button><button class="btn" data-close>Cerrar</button></div>
+ <div class="db"><div class="msg" id="projMsg"></div><div class="grid" id="projList"></div>
+  <div class="backup">
+   <button class="btn" id="bBackup">Guardar copia de todos mis diseños</button>
+   <button class="btn" id="bRestore">Recuperar una copia</button>
+   <input type="file" id="fRestore" accept=".json,application/json" hidden>
+  </div>
+  <div class="acct" id="acct"><span>Sesión iniciada como <b id="who"></b></span><div class="row"><button class="btn" id="bPw">Cambiar contraseña</button><button class="btn" id="bOut">Cerrar sesión</button></div></div>
+  <form id="fPw" class="pwf" hidden>
+   <label for="pwCur">Contraseña actual<input type="password" id="pwCur" autocomplete="current-password" required></label>
+   <label for="pwNew">Contraseña nueva (mínimo 10 caracteres)<input type="password" id="pwNew" autocomplete="new-password" minlength="10" required></label>
+   <div class="row"><button class="btn pri">Guardar contraseña</button></div>
+   <div class="msg" id="pwMsg"></div>
+  </form>
+ </div>
+</div></div>
+
+<div id="login" hidden>
+ <form id="fLogin" class="lcard">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="2" width="24" height="26" rx="4" fill="#5b3fd1"/><path d="M15 7c-3 3-6 5-6 9a6 6 0 0 0 12 0c0-4-3-6-6-9z" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M15 12v10" stroke="#fff" stroke-width="1.4"/></svg>Stencil</div>
+  <h2>Entra a tu estudio</h2>
+  <label for="lEmail">Correo<input id="lEmail" type="email" autocomplete="username" required></label>
+  <label for="lPw">Contraseña<input id="lPw" type="password" autocomplete="current-password" required></label>
+  <button class="btn pri">Entrar</button>
+  <div class="msg err" id="lMsg" role="alert"></div>
+ </form>
+</div>
+
+<div class="modal" id="dExp" role="dialog" aria-modal="true" aria-label="Imprimir o descargar" hidden><div class="box">
+ <div class="dh"><h2>Imprimir o descargar</h2><button class="btn" data-close>Cerrar</button></div>
+ <div class="db">
+  <h3>Formato</h3>
+  <div class="seg" id="segFmt"><button data-v="pdf">PDF para imprimir</button><button data-v="png">Imagen PNG</button></div>
+  <div id="pdfOpts" class="stack">
+   <h3>Hoja</h3>
+   <div class="seg" id="segPaper"><button data-v="carta">Carta</button><button data-v="a4">A4</button><button data-v="oficio">Oficio</button><button data-v="exacto">Del tamaño del diseño</button></div>
+   <label class="chk"><input type="checkbox" id="cCal" checked> Incluir cuadro de 1 cm para comprobar la medida</label>
+  </div>
+  <h3>Calidad</h3>
+  <div class="seg" id="segDpi"><button data-v="300">300 ppp (normal)</button><button data-v="600">600 ppp (máxima)</button></div>
+  <h3>Color de las líneas</h3>
+  <div class="seg" id="segCol"><button data-v="negro">Negro (impresora térmica)</button><button data-v="violeta">Violeta</button></div>
+  <label class="chk"><input type="checkbox" id="cMir"> Imprimir en espejo</label>
+  <label class="chk" id="lTr"><input type="checkbox" id="cTr"> Fondo transparente (para Procreate)</label>
+  <div class="info" id="expInfo"></div>
+  <div class="row"><button class="btn pri" id="bDo">Descargar</button><button class="btn" id="bShare" hidden>Compartir o enviar</button></div>
+  <a id="aOpen" href="#" target="_blank" rel="noopener" hidden>Abrir el archivo (para imprimir desde el iPad o celular)</a>
+  <div class="msg" id="expMsg"></div>
+  
+ </div>
+</div></div>
+
+<script src="app.js"></script>
+</body>
+</html>

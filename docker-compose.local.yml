@@ -1,0 +1,24 @@
+# Solo para usar en tu compu o en la red del estudio (sin dominio ni HTTPS).
+# docker compose -f docker-compose.local.yml up -d --build   ->   http://localhost:8080
+services:
+  app:
+    build: .
+    image: estudio-stencils:latest
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      COOKIE_SECURE: "false"
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - stencil-data:/data
+    ports:
+      - "8080:8080"
+volumes:
+  stencil-data:

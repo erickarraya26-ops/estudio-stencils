@@ -1,0 +1,13 @@
+# Caddy pone HTTPS automático con Let's Encrypt para tu dominio.
+{$DOMAIN} {
+	encode zstd gzip
+	request_body {
+		max_size 25MB
+	}
+	header -Server
+	reverse_proxy app:8080
+	log {
+		output stdout
+		format console
+	}
+}

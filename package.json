@@ -1,0 +1,22 @@
+{
+  "name": "estudio-stencils",
+  "version": "1.0.0",
+  "description": "Editor de stencils de tatuaje a tamaño real",
+  "main": "server/server.js",
+  "scripts": {
+    "start": "node server/server.js",
+    "usuario": "node server/cli.js",
+    "build": "esbuild src/app.js --target=es2017 --charset=utf8 --legal-comments=none --outfile=public/app.js && esbuild node_modules/jspdf/dist/jspdf.umd.min.js --target=es2017 --charset=utf8 --legal-comments=none --minify --outfile=public/vendor/jspdf.umd.min.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "jspdf": "4.2.1"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
