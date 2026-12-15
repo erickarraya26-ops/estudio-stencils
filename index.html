@@ -27,17 +27,32 @@
 <main>
  <aside>
   <div class="tabs" role="tablist">
-   <button role="tab" data-t="img" aria-selected="true">Imagen</button>
-   <button role="tab" data-t="lin" aria-selected="false">Líneas</button>
-   <button role="tab" data-t="siz" aria-selected="false">Tamaño</button>
+   <button role="tab" data-t="st" aria-selected="true">Stencil</button>
    <button role="tab" data-t="pen" aria-selected="false">A mano</button>
+   <button role="tab" data-t="img" aria-selected="false">Foto</button>
+   <button role="tab" data-t="lin" aria-selected="false">Más</button>
   </div>
-  <section class="tab" id="t-img">
+  <section class="tab" id="t-st">
    <div class="drop" id="drop">
-    <button class="btn pri" id="bOpen">Abrir foto o dibujo</button>
-    <span class="hint">En el celular o iPad puedes tomar la foto en el momento. También puedes arrastrar la imagen aquí.</span>
+    <button class="btn pri big" id="bOpen">1. Abrir foto o dibujo</button>
+    <span class="hint">El stencil sale solo. En el celular o iPad puedes tomar la foto en el momento.</span>
     <input type="file" id="file" accept="image/*" hidden>
    </div>
+   <h3>2. Tamaño en la piel</h3>
+   <div class="num">
+    <label for="wcm">Ancho (cm)<input id="wcm" inputmode="decimal" autocomplete="off"></label>
+    <label for="hcm">Alto (cm)<input id="hcm" inputmode="decimal" autocomplete="off"></label>
+   </div>
+   <div class="chips" id="quick"></div>
+   <h3>3. Si hace falta, ajusta</h3>
+   <div data-g="st1"></div>
+   <h3>Color en pantalla</h3>
+   <div class="seg" id="segView">
+    <button data-v="violeta">Violeta stencil</button><button data-v="negro">Negro</button>
+   </div>
+   <div class="info">Para corregir líneas usa <b>A mano</b> (lápiz y borrador). Cuando esté listo toca <b>Imprimir</b>.</div>
+  </section>
+  <section class="tab" id="t-img" hidden>
    <h3>Girar y espejo</h3>
    <div class="row">
     <button class="btn" id="bRotL">Girar ⟲</button>
@@ -57,11 +72,12 @@
    <div data-g="img3"></div>
   </section>
   <section class="tab" id="t-lin" hidden>
+   <span class="hint">Opciones para casos especiales. Para la mayoría de los diseños no hace falta tocar nada aquí.</span>
    <h3>Estilos rápidos</h3>
    <div class="chips" id="presets"></div>
    <h3>Tipo de stencil</h3>
    <div class="seg" id="segMode">
-    <button data-v="lineas">Líneas</button><button data-v="contorno">Contorno</button><button data-v="bn">Blanco y negro</button>
+    <button data-v="stencil">Stencil</button><button data-v="lineas">Líneas</button><button data-v="contorno">Contorno</button><button data-v="bn">Blanco y negro</button>
    </div>
    <div data-g="lin1"></div>
    <h3>Limpieza</h3>
@@ -72,19 +88,6 @@
    </div>
    <div data-g="lin3"></div>
    <label class="chk"><input type="checkbox" id="cInv"> Invertir (blanco sobre negro)</label>
-   <h3>Color en pantalla</h3>
-   <div class="seg" id="segView">
-    <button data-v="negro">Negro</button><button data-v="violeta">Violeta stencil</button>
-   </div>
-  </section>
-  <section class="tab" id="t-siz" hidden>
-   <div class="num">
-    <label for="wcm">Ancho (cm)<input id="wcm" inputmode="decimal" autocomplete="off"></label>
-    <label for="hcm">Alto (cm)<input id="hcm" inputmode="decimal" autocomplete="off"></label>
-   </div>
-   <span class="hint">El alto se calcula solo para que el diseño nunca se deforme.</span>
-   <h3>Medidas rápidas de ancho</h3>
-   <div class="chips" id="quick"></div>
    <div class="info" id="outInfo"></div>
    <h3>Cuadrícula sobre el diseño</h3>
    <label class="chk"><input type="checkbox" id="cGrid"> Mostrar cuadrícula y regla</label>

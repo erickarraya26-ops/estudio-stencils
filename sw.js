@@ -1,5 +1,5 @@
 // Permite abrir la app sin internet. Los diseños del servidor siempre se piden en línea.
-var CACHE = 'stencil-v2';
+var CACHE = 'stencil-v3';
 var FILES = ['./', 'app.css', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'vendor/jspdf.umd.min.js'];
 var BASE = new URL('./', self.registration.scope).pathname;
 var SHELL = FILES.map(function (f) { return new URL(f, self.registration.scope).pathname; });
